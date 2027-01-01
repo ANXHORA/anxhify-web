@@ -300,6 +300,12 @@ export type UpdateDownload =
   | { state: 'ready' }
   | { state: 'failed'; message: string };
 
+/**
+ * Where the automatic install stands: waiting, armed for the app's next quit
+ * (the installer is verified and runs as the app closes), or already handing over.
+ */
+export type UpdateInstall = 'idle' | 'armed' | 'installing';
+
 /** Where software updates stand (desktop/src/updates.ts). */
 export interface UpdateSnapshot {
   currentVersion: string;
@@ -307,6 +313,8 @@ export interface UpdateSnapshot {
   download: UpdateDownload;
   /** How Install works here: nsis (Windows), dmg (macOS), appimage or deb (Linux). */
   installKind: 'nsis' | 'dmg' | 'appimage' | 'deb';
+  /** The update installs itself: 'armed' invites a restart now, 'installing' means it already is. */
+  install: UpdateInstall;
 }
 
 export const desktop: DesktopApi | null =

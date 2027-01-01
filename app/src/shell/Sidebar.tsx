@@ -305,11 +305,13 @@ export function Sidebar() {
                 <CircleArrowDown size={18} />
               </span>
               <span className={navLabel}>
-                {softwareUpdate.download.state === 'ready'
-                  ? 'Install Update'
-                  : softwareUpdate.download.state === 'downloading'
-                    ? 'Downloading Update…'
-                    : 'Software Update'}
+                {softwareUpdate.install === 'armed'
+                  ? 'Restart to Update'
+                  : softwareUpdate.download.state === 'ready'
+                    ? 'Install Update'
+                    : softwareUpdate.download.state === 'downloading'
+                      ? 'Downloading Update…'
+                      : 'Software Update'}
               </span>
               <span className="ml-auto rounded-[10px] bg-key px-[7px] py-0.5 type-subhead-emphasized text-white" title={`ANXHIFY ${softwareUpdate.available.version} is available`}>
                 {softwareUpdate.available.version}

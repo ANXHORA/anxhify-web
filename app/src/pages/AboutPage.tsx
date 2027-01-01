@@ -1,7 +1,9 @@
 import { ArrowUpRight, Globe, HeartHandshake, IdCard, Scale, Sparkles, Terminal } from 'lucide-react';
 import { APP_VERSION } from '@/config';
+import { desktop } from '@/desktop';
 import { LogoMark } from '@/components/icons/LogoMark';
 import { PageHeader } from '@/components/PageHeader';
+import { CheckForUpdatesRow } from '@/shell/CheckForUpdatesRow';
 import { settingsUi } from './settingsStyles';
 
 /** Every link the About page offers; none of them is a `web.anxhify…` host. */
@@ -58,6 +60,15 @@ export default function AboutPage() {
             </p>
           </div>
         </section>
+
+        {desktop?.updates && (
+          <>
+            <h2 className={settingsUi.sectionHeader}>Updates</h2>
+            <section className={settingsUi.group}>
+              <CheckForUpdatesRow />
+            </section>
+          </>
+        )}
 
         <h2 className={settingsUi.sectionHeader}>Links</h2>
         <section className={settingsUi.group}>

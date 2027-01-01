@@ -36,13 +36,18 @@ const { openUpdateDialog, resetSoftwareUpdateForTests } = await import('./softwa
 let host: HTMLDivElement;
 let root: Root;
 
-const snapshot = (download: UpdateSnapshot['download'] = { state: 'idle' }, version = '1.12'): UpdateSnapshot => ({
+const snapshot = (
+  download: UpdateSnapshot['download'] = { state: 'idle' },
+  version = '1.12',
+  install: UpdateSnapshot['install'] = 'idle',
+): UpdateSnapshot => ({
   currentVersion: '1.11.0',
   installKind: 'nsis',
+  install,
   download,
   available: {
     version,
-    releaseUrl: `https://github.com/ANXHORA/ANXHIFY-WEB/releases/tag/v${version}`,
+    releaseUrl: `https://github.com/ANXHORA/anxhify-releases/releases/tag/v${version}`,
     notes: '## Fixes\n- **Bit-Perfect** works again\n- See https://example.com',
     asset: { name: `ANXHIFY-${version}.0-win-x64.exe`, url: 'https://example.com/a.exe', size: 1, sha256: null },
   },
@@ -62,20 +67,30 @@ afterEach(() => {
   host.remove();
 });
 
-const dialog = () => document.querySelector('[role=alertdialog]');
+const dialog = () => document.querySelector('[role=dialog]');
 const button = (label: string) => [...document.querySelectorAll('button')].find((b) => b.textContent === label)!;
 const click = (el: Element) => act(() => (el as HTMLElement).click());
 const push = (value: UpdateSnapshot) => act(() => emit(value));
+/** The app updates itself, so the popup only ever opens because the user asked. */
+const ask = () => act(() => openUpdateDialog());
 
 describe('SoftwareUpdateHost', () => {
-  it('stays hidden until a newer release is found', () => {
+  it('never opens by itself: updates download and install without a dialog', () => {
+    push(snapshot());
+    expect(dialog()).toBeNull();
+    push(snapshot({ state: 'downloading', fraction: 0.4 }));
+    expect(dialog()).toBeNull();
+    push(snapshot({ state: 'ready' }, '1.12', 'armed'));
+    expect(dialog()).toBeNull();
+    push(snapshot({ state: 'ready' }, '1.12', 'installing'));
     expect(dialog()).toBeNull();
   });
 
-  it('asks when an update is found, with the release notes', () => {
+  it('shows the release and its notes when the user asks', () => {
     push(snapshot());
+    ask();
     expect(dialog()?.textContent).toContain('Software Update');
-    expect(dialog()?.textContent).toContain('ANXHIFY 1.12 is available to download. You have 1.11.0.');
+    expect(dialog()?.textContent).toContain('ANXHIFY 1.12 is downloading. You have 1.11.0.');
     expect(dialog()?.querySelector('strong')?.textContent).toBe('Bit-Perfect');
     click(button('Download Now'));
     expect(updates.download).toHaveBeenCalledOnce();
@@ -83,21 +98,39 @@ describe('SoftwareUpdateHost', () => {
 
   it('shows progress while downloading, and Cancel stops it', () => {
     push(snapshot({ state: 'downloading', fraction: 0.4 }));
+    ask();
     expect(dialog()?.textContent).toContain('Downloading ANXHIFY 1.12…');
     expect(document.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')).toBe('40');
     click(button('Cancel'));
     expect(updates.cancel).toHaveBeenCalledOnce();
   });
 
-  it('offers Install Now once downloaded', () => {
+  it('offers to restart when the verified installer is waiting for the app to quit', () => {
+    push(snapshot({ state: 'ready' }, '1.12', 'armed'));
+    ask();
+    expect(dialog()?.textContent).toContain('ANXHIFY 1.12 is ready and installs when ANXHIFY closes.');
+    click(button('Restart Now'));
+    expect(updates.install).toHaveBeenCalledOnce();
+  });
+
+  it('offers Install Now once downloaded and hands over at once otherwise', () => {
     push(snapshot({ state: 'ready' }));
+    ask();
     expect(dialog()?.textContent).toContain('ANXHIFY will close, update and open again.');
     click(button('Install Now'));
     expect(updates.install).toHaveBeenCalledOnce();
   });
 
+  it('asks nothing of the user while the installer takes over', () => {
+    push(snapshot({ state: 'ready' }, '1.12', 'installing'));
+    ask();
+    expect(dialog()?.textContent).toContain('Installing ANXHIFY 1.12…');
+    expect([...document.querySelectorAll('[role=dialog] button')]).toHaveLength(0);
+  });
+
   it('offers Try Again and the release page after a failure', () => {
     push(snapshot({ state: 'failed', message: 'The download failed its SHA-256 check.' }));
+    ask();
     expect(dialog()?.textContent).toContain('The download failed its SHA-256 check.');
     click(button('Open Releases Page'));
     expect(updates.openRelease).toHaveBeenCalledOnce();
@@ -105,17 +138,14 @@ describe('SoftwareUpdateHost', () => {
     expect(updates.download).toHaveBeenCalledOnce();
   });
 
-  it('asks once per release: Remind Me Later holds until a newer one, and the sidebar reopens it', () => {
+  it('closes for good once the release is gone', () => {
     push(snapshot());
-    click(button('Remind Me Later'));
-    expect(dialog()).toBeNull();
-    push(snapshot({ state: 'idle' }));
-    expect(dialog()).toBeNull();
-    act(() => openUpdateDialog());
+    ask();
     expect(dialog()).not.toBeNull();
-    click(button('Remind Me Later'));
-    push(snapshot({ state: 'idle' }, '1.13'));
-    expect(dialog()?.textContent).toContain('ANXHIFY 1.13');
+    push({ ...snapshot(), available: null });
+    expect(dialog()).toBeNull();
+    ask();
+    expect(dialog()).toBeNull();
   });
 });
 

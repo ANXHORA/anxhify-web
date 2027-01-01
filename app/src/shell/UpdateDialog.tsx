@@ -2,14 +2,17 @@ import { useEffect } from 'react';
 import { Dialog, DialogButton } from '@/components/Dialog';
 import { desktop, type UpdateSnapshot } from '@/desktop';
 import { ReleaseNotes } from './ReleaseNotes';
-import { closeUpdateDialog, useSoftwareUpdate, useUpdateDialog } from './softwareUpdate';
+import { closeUpdateDialog, useUpdateDialog, useSoftwareUpdate } from './softwareUpdate';
 
 /**
- * The desktop app's Software Update popup, the Android app's
- * UpdateAvailableDialog: it opens by itself once per session for each new
- * release of ANXHORA/ANXHIFY-WEB, and the sidebar's Update row opens it
- * again. Download Now fetches this machine's installer (progress fills the
- * bar), then Install Now runs it. Closing it never cancels a download.
+ * The desktop app's Software Update popup. ANXHIFY updates itself: the moment a
+ * newer release is found its installer downloads in the background, is checked
+ * against GitHub's size and SHA-256, and installs - straight away when nothing
+ * is playing, otherwise as the app quits (UpdateReadyNotice offers that
+ * restart). So nothing opens by itself: this popup answers the user asking,
+ * from the sidebar's Update row or "Check for Updates" in Settings, and shows
+ * the same flow with its version, notes and Retry. Closing it never cancels a
+ * download.
  */
 export function SoftwareUpdateHost() {
   const snapshot = useSoftwareUpdate();
@@ -17,13 +20,8 @@ export function SoftwareUpdateHost() {
   const version = snapshot?.available?.version ?? null;
 
   useEffect(() => {
-    if (!version) {
-      closeUpdateDialog();
-      return;
-    }
-    if (useUpdateDialog.getState().promptedVersion !== version) {
-      useUpdateDialog.setState({ open: true, promptedVersion: version });
-    }
+    // Nothing left to show once the release is gone (the app was updated).
+    if (!version) closeUpdateDialog();
   }, [version]);
 
   if (!open || !snapshot?.available) return null;
@@ -39,25 +37,36 @@ const INSTALL_HINT: Record<UpdateSnapshot['installKind'], string> = {
 
 export function UpdateDialog({ snapshot, onClose }: { snapshot: UpdateSnapshot; onClose: () => void }) {
   const update = snapshot.available!;
-  const { download } = snapshot;
+  const { download, install } = snapshot;
   const name = `ANXHIFY ${update.version}`;
   const updates = desktop?.updates;
   const openRelease = () => void updates?.openRelease();
 
   const message =
-    download.state === 'downloading'
-      ? `Downloading ${name}…`
-      : download.state === 'ready'
-        ? `${name} is ready to install. ${INSTALL_HINT[snapshot.installKind]}`
-        : download.state === 'failed'
-          ? `Couldn’t download ${name}.`
-          : update.asset
-            ? `${name} is available to download. You have ${snapshot.currentVersion}.`
-            : `${name} is available on GitHub. You have ${snapshot.currentVersion}.`;
+    install === 'installing'
+      ? `Installing ${name}…`
+      : download.state === 'downloading'
+        ? `Downloading ${name}…`
+        : install === 'armed'
+          ? `${name} is ready and installs when ANXHIFY closes. ${INSTALL_HINT[snapshot.installKind]}`
+          : download.state === 'ready'
+            ? `${name} is ready to install. ${INSTALL_HINT[snapshot.installKind]}`
+            : download.state === 'failed'
+              ? `Couldn’t download ${name}.`
+              : update.asset
+                ? `${name} is downloading. You have ${snapshot.currentVersion}.`
+                : `${name} is available on GitHub. You have ${snapshot.currentVersion}.`;
 
   const actions =
-    download.state === 'downloading' ? (
+    install === 'installing' ? null : download.state === 'downloading' ? (
       <DialogButton onClick={() => void updates?.cancel()}>Cancel</DialogButton>
+    ) : install === 'armed' ? (
+      <>
+        <DialogButton onClick={onClose}>Later</DialogButton>
+        <DialogButton tone="primary" autoFocus onClick={() => void updates?.install()}>
+          Restart Now
+        </DialogButton>
+      </>
     ) : download.state === 'ready' ? (
       <>
         <DialogButton onClick={onClose}>Later</DialogButton>
@@ -74,14 +83,14 @@ export function UpdateDialog({ snapshot, onClose }: { snapshot: UpdateSnapshot; 
       </>
     ) : update.asset ? (
       <>
-        <DialogButton onClick={onClose}>Remind Me Later</DialogButton>
+        <DialogButton onClick={onClose}>Later</DialogButton>
         <DialogButton tone="primary" autoFocus onClick={() => void updates?.download()}>
           Download Now
         </DialogButton>
       </>
     ) : (
       <>
-        <DialogButton onClick={onClose}>Remind Me Later</DialogButton>
+        <DialogButton onClick={onClose}>Later</DialogButton>
         <DialogButton tone="primary" autoFocus onClick={openRelease}>
           Open Releases Page
         </DialogButton>
@@ -91,7 +100,7 @@ export function UpdateDialog({ snapshot, onClose }: { snapshot: UpdateSnapshot; 
   const fraction = download.state === 'downloading' ? download.fraction : null;
 
   return (
-    <Dialog role="alertdialog" title="Software Update" description={message} onClose={onClose} actions={actions}>
+    <Dialog role="dialog" title="Software Update" description={message} onClose={onClose} actions={actions}>
       {(download.state === 'downloading' || download.state === 'failed') && (
         <div className="flex flex-col gap-1.5">
           <div
@@ -112,6 +121,9 @@ export function UpdateDialog({ snapshot, onClose }: { snapshot: UpdateSnapshot; 
           {download.state === 'failed' && <p className="type-footnote text-destructive">{download.message}</p>}
         </div>
       )}
+      <p className="type-footnote text-secondary">
+        Updates download and install on their own — ANXHIFY {update.version} needs nothing from you.
+      </p>
       {update.notes && (
         <div className="flex flex-col gap-1.5 border-t border-quinary pt-3">
           <h3 className="type-subhead-emphasized text-secondary">What’s new</h3>

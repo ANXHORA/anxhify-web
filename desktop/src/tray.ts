@@ -547,6 +547,9 @@ function syncTray(getWindow: () => BrowserWindow | null, create: () => void): vo
   }
 }
 
+/** Whether the page says music is playing right now: an update never stops a song (updates.ts). */
+export const isPlayingNow = (): boolean => playbackState.playing;
+
 export function updateTrayPlayback(raw: unknown): void {
   const next = normalizeTrayState(raw);
   if (!next || sameTrayState(playbackState, next)) return;

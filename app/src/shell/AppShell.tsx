@@ -21,6 +21,7 @@ import { AudioPipelineDialog } from './AudioPipelineDialog';
 import { AutomixOverviewDialog } from './AutomixOverviewDialog';
 import { SongInfoDialog } from './SongInfoDialog';
 import { SoftwareUpdateHost } from './UpdateDialog';
+import { UpdateReadyNotice } from './UpdateReadyNotice';
 import { Toaster } from '@/components/Toaster';
 import { QrSignInDialog } from '@/components/QrSignInDialog';
 import { FullScreenPlayer } from './fullScreenLoader';
@@ -169,6 +170,7 @@ export function AppShell() {
       <AutomixOverviewDialog />
       <SongInfoDialog />
       {config.desktop && <SoftwareUpdateHost />}
+      {config.desktop && <UpdateReadyNotice />}
       <QrSignInDialog />
       <Toaster />
     </div>

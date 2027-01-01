@@ -13,7 +13,7 @@ import { LYRIC_ORIGINS } from '../../extension/lib/lyricHosts';
 import { installRules } from '../../extension/lib/rules';
 import { installEngine, type RequestContext } from './dnr';
 import { releaseMemoryWhileHidden } from './memory';
-import { attachTrayWindow, closeToTray, flushDesktopSettings, onSessionEnd, resolveTrayRpc, settingsNow, setUpTray, updateTrayPlayback } from './tray';
+import { attachTrayWindow, closeToTray, flushDesktopSettings, isPlayingNow, onSessionEnd, resolveTrayRpc, settingsNow, setUpTray, updateTrayPlayback } from './tray';
 import { setUpThumbar, type ThumbarController } from './thumbar';
 import { ensureAppFolders } from './appPaths';
 import { detectDesktopLogHeading } from './deviceInfo';
@@ -425,7 +425,8 @@ app.whenReady().then(async () => {
   // ANXHIFY Connect: phones running ANXHIFY on this network (connect/manager.ts).
   serveConnect(() => mainWindow, fromPage);
   // Software updates from ANXHORA/anxhify-releases's releases (updates.ts).
-  serveUpdates(() => mainWindow, fromPage);
+  // Music in progress defers the update to the app's next quit rather than stopping a song.
+  serveUpdates(() => mainWindow, fromPage, { isPlaying: isPlayingNow });
 
   // The app's own folder in the user's Music directory, and its JSON config.
   ipcMain.handle('anxhify-app:get-root', (event) => (fromPage(event) ? ensureAppFolders() : null));

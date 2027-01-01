@@ -36,15 +36,17 @@ export function useSoftwareUpdate(): UpdateSnapshot | null {
   return useSyncExternalStore(subscribe, () => current, () => null);
 }
 
+/**
+ * The Software Update popup is closed until the user asks for it: updates
+ * download and install by themselves now, so nothing pops up uninvited.
+ */
 interface UpdateDialogState {
   open: boolean;
-  /** The version the popup last opened by itself for, so each release asks once per session. */
-  promptedVersion: string | null;
 }
 
-export const useUpdateDialog = create<UpdateDialogState>()(() => ({ open: false, promptedVersion: null }));
+export const useUpdateDialog = create<UpdateDialogState>()(() => ({ open: false }));
 
-/** Opens the popup again, from the sidebar's Update row. */
+/** Opens the popup: the sidebar's Update row, or "Check for Updates" in Settings. */
 export const openUpdateDialog = () => useUpdateDialog.setState({ open: true });
 export const closeUpdateDialog = () => useUpdateDialog.setState({ open: false });
 
@@ -52,5 +54,5 @@ export const closeUpdateDialog = () => useUpdateDialog.setState({ open: false })
 export function resetSoftwareUpdateForTests(snapshot: UpdateSnapshot | null = null): void {
   started = false;
   set(snapshot);
-  useUpdateDialog.setState({ open: false, promptedVersion: null });
+  useUpdateDialog.setState({ open: false });
 }
