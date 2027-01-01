@@ -14,6 +14,7 @@ import { Glyph, LinkRow } from './SettingsPage';
 import { CanvasToggle, DiscordIntegration, SpotifyIntegration, Toggle } from './IntegrationSettings';
 import { settingsUi } from './settingsStyles';
 import { AnxhoraIdCard } from '@/components/AnxhoraIdCard';
+import { NewEraBadgeRow } from '@/newera/NewEraBadge';
 
 function youtubeText(auth: ReturnType<typeof useYtAuth>): string {
   if (auth.state === 'checking') return 'Checking…';
@@ -50,6 +51,9 @@ export default function AccountSettingsPage() {
       <div className={settingsUi.body}>
         <section className={settingsUi.group}>
           <AnxhoraIdCard />
+        </section>
+        <section className={settingsUi.group}>
+          <NewEraBadgeRow />
         </section>
         <section className={settingsUi.group}>
           <div className={settingsUi.integration}>

@@ -26,6 +26,7 @@ import { Toaster } from '@/components/Toaster';
 import { QrSignInDialog } from '@/components/QrSignInDialog';
 import { FullScreenPlayer } from './fullScreenLoader';
 import { useRouteMemoryAndScroll } from './navigationMemory';
+import { NewEraHost } from '@/newera/NewEraHost';
 
 const mobile = isMobileBrowser();
 
@@ -172,6 +173,7 @@ export function AppShell() {
       {config.desktop && <SoftwareUpdateHost />}
       {config.desktop && <UpdateReadyNotice />}
       <QrSignInDialog />
+      <NewEraHost />
       <Toaster />
     </div>
   );

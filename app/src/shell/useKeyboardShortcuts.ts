@@ -48,6 +48,8 @@ export function useKeyboardShortcuts() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey) return;
+      // A New Era overlay (intro, Rewind, gift) owns the keyboard while it is up.
+      if (useUi.getState().overlayDepth > 0) return;
       const player = usePlayer.getState();
       const command = event.metaKey || event.ctrlKey;
       const key = event.key.toLowerCase();
@@ -124,6 +126,8 @@ export function useKeyboardShortcuts() {
     // Suppress native Space button activation on keyup when Space is handled as global play/pause.
     const onKeyUp = (event: KeyboardEvent) => {
       if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      // Inside an overlay Space is the focused control's own (native button activation).
+      if (useUi.getState().overlayDepth > 0) return;
       if (event.key !== ' ' && event.code !== 'Space') return;
       if (typing(event.target) || inBlockingControl(event.target)) return;
       if (closestMatch(event.target, 'button, a, [role="button"], [role="slider"]')) {

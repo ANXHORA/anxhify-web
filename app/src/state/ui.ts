@@ -45,6 +45,14 @@ interface UiState {
   /** Monotonic token bumped by keyboard volume/mute shortcuts to briefly slide out the VolumeControl. */
   volumeRevealToken: number;
   revealVolume: () => void;
+  /**
+   * Full-bleed overlays that own the screen and the keyboard while they are open (the New Era
+   * intro, Rewind 2026, the mystery gift). With one up, the player's global shortcuts stay out
+   * of the way, so Space on a button inside the overlay stays that button's own.
+   */
+  overlayDepth: number;
+  pushOverlay: () => void;
+  popOverlay: () => void;
 }
 
 const BANNER_KEY = 'anxhify:install-banner-dismissed';
@@ -139,6 +147,9 @@ export const useUi = create<UiState>()((set) => ({
   setAutomixOverviewOpen: (automixOverviewOpen) => set({ automixOverviewOpen }),
   volumeRevealToken: 0,
   revealVolume: () => set((s) => ({ volumeRevealToken: s.volumeRevealToken + 1 })),
+  overlayDepth: 0,
+  pushOverlay: () => set((s) => ({ overlayDepth: s.overlayDepth + 1 })),
+  popOverlay: () => set((s) => ({ overlayDepth: Math.max(0, s.overlayDepth - 1) })),
 }));
 
 darkMedia.addEventListener('change', () => {

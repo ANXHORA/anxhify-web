@@ -7,7 +7,12 @@
 //   { v: 2, updatedAt, prefs: { name: { t, b|i|f|s } }, likes: { id: t },
 //     playCounts: { id: [t, n] }, playlists: { id: { t, name, songs: [[id, title]] } },
 //     history: { key: [t, n] }, searches: { q: t }, recognitions: { key: [t, title, artist] },
-//     speedDial: { id: { t, title, type, createDate, ... } } }
+//     speedDial: { id: { t, title, type, createDate, ... } },
+//     badges: { id: t } }
+//
+// `badges` is the limited-edition award list (NEW ERA 2027): one entry per
+// badge the account holds, stamped when it was unlocked. Nothing removes one,
+// so the merge is an earliest-stamp-wins union and an unlock is written once.
 
 import { ANXHORA_SUPABASE_ANON_KEY, ANXHORA_SUPABASE_URL } from './config';
 import type { AnxhoraSession } from './session';
@@ -23,6 +28,7 @@ const SECTION_HISTORY = 'history';
 const SECTION_SEARCHES = 'searches';
 const SECTION_RECOGNITIONS = 'recognitions';
 const SECTION_SPEEDDIAL = 'speedDial';
+const SECTION_BADGES = 'badges';
 
 export interface SyncDoc {
   v: number;
@@ -36,7 +42,26 @@ export interface SyncDoc {
   searches?: Record<string, number>;
   recognitions?: Record<string, [number, string, string]>;
   speedDial?: Record<string, Record<string, unknown>>;
+  /** Limited-edition awards the account holds: badge id -> unlock stamp. */
+  badges?: Record<string, number>;
   [k: string]: unknown;
+}
+
+/** Records a limited-edition badge in this device's document. False when it was already there. */
+export function recordLocalBadge(id: string): boolean {
+  const doc = readLocalDoc();
+  if (doc.badges?.[id]) return false;
+  const t = Date.now();
+  doc.badges = { ...(doc.badges ?? {}), [id]: t };
+  doc.updatedAt = Math.max(doc.updatedAt ?? 0, t);
+  writeLocalDoc(doc);
+  return true;
+}
+
+/** When the badge was unlocked on this device (or the account), or null. */
+export function localBadgeTime(id: string): number | null {
+  const t = readLocalDoc().badges?.[id];
+  return typeof t === 'number' && t > 0 ? t : null;
 }
 
 function emptyDoc(): SyncDoc {
@@ -111,6 +136,8 @@ export function mergeDocs(local: SyncDoc, remote: SyncDoc): SyncDoc {
   if (Object.keys(recognitions).length) out.recognitions = recognitions;
   const speedDial = mergeSection(local.speedDial, remote.speedDial, (v) => Number(v.t ?? 0));
   if (Object.keys(speedDial).length) out.speedDial = speedDial;
+  const badges = mergeSection(local.badges, remote.badges, (v) => v);
+  if (Object.keys(badges).length) out.badges = badges;
   out.updatedAt = Math.max(local.updatedAt ?? 0, remote.updatedAt ?? 0);
   return out;
 }

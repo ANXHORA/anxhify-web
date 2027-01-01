@@ -26,6 +26,7 @@ import {
   fetchPlaylistOptions,
   fetchSearch,
   fetchSuggestions,
+  searchSongs,
   setListSaved,
   setTrackLiked,
   setTrackDisliked,
@@ -120,6 +121,21 @@ export function useCategories() {
 export function useSearch(query: string) {
   const { ready } = useYouTubeReady();
   return useQuery({ ...searchQuery(query), enabled: ready && query.trim().length > 0 });
+}
+
+/**
+ * A search's songs only, as playable tracks — the New Era home's themed rows
+ * (2027 Vibes, Midnight Memories, Fresh Starts). The same search the Search page
+ * makes, over the same client and the same cache; no second source.
+ */
+export function useSearchSongs(query: string) {
+  const { ready } = useYouTubeReady();
+  return useQuery({
+    queryKey: ['music', 'search-songs', query],
+    queryFn: () => searchSongs(query),
+    enabled: ready && query.trim().length > 0,
+    staleTime: STALE,
+  });
 }
 export function useBrowse(link: BrowseLink) {
   const { ready } = useYouTubeReady();
